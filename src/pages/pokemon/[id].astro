@@ -1,0 +1,349 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import type { PokemonItem, PokemonType, PokemonAbility, PokemonStat, PokemonMove, PokemonData} from '../../types/type'
+
+export async function getStaticPaths() {
+  const URL_POKEAPI = "https://pokeapi.co/api/v2/pokemon?limit=20";
+  const response = await fetch(URL_POKEAPI);
+  const json = await response.json();
+  const pokemones: PokemonItem[] = json.results;
+
+  const paths = await Promise.all(
+    pokemones.map(async (pokemon) => {
+      const res = await fetch(pokemon.url);
+      const data: PokemonData = await res.json();
+      return {
+        params: { id: data.id.toString() },
+        props: { pokemon: data },
+      };
+    })
+  );
+
+  return paths;
+}
+
+const { pokemon } = Astro.props;
+
+const types: string[] = pokemon.types.map((type: PokemonType) => type.type.name);
+
+const abilities: string[] = pokemon.abilities.map((ability: PokemonAbility) => ability.ability.name);
+
+const stats = pokemon.stats.map((stat: PokemonStat) => ({
+  name: stat.stat.name,
+  value: stat.base_stat
+}));
+
+const moves: string[] = pokemon.moves.slice(0, 10).map((move: PokemonMove) => move.move.name);
+---
+
+<Layout>
+  <div class="container">
+    <a href="/" class="back-button"> ↩ Volver al listado</a>
+    
+    <div class="pokemon-detail">
+      <div class="pokemon-header">
+        <h1 transition:name={`pokemon-name-${pokemon.id}`}>{pokemon.name}</h1>
+        <span class="pokemon-id" transition:name={`pokemon-id-${pokemon.id}`}>#{pokemon.id}</span>
+      </div>
+      
+      <div class="pokemon-content">
+        <div class="pokemon-image-container" transition:name={`pokemon-card-${pokemon.id}`}>
+          <img 
+            src={pokemon.sprites.other["official-artwork"].front_default || pokemon.sprites.front_default} 
+            alt={pokemon.name} 
+            class="pokemon-image"
+            transition:name={`pokemon-image-${pokemon.id}`}
+          />
+          
+          <div class="pokemon-types">
+            {types.map(type => (
+              <span class={`type ${type}`}>{type}</span>
+            ))}
+          </div>
+        </div>
+        
+        <div class="pokemon-info">
+          <div class="info-section">
+            <h2>Características</h2>
+            <div class="pokemon-characteristics">
+              <div class="characteristic">
+                <span class="label">Altura:</span>
+                <span class="value">{pokemon.height / 10} m</span>
+              </div>
+              <div class="characteristic">
+                <span class="label">Peso:</span>
+                <span class="value">{pokemon.weight / 10} kg</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="info-section">
+            <h2>Habilidades</h2>
+            <div class="pokemon-abilities">
+              {abilities.map(ability => (
+                <span class="ability">{ability}</span>
+              ))}
+            </div>
+          </div>
+          
+          <div class="info-section">
+            <h2>Estadísticas</h2>
+            <div class="pokemon-stats">
+              {stats.map(stat => (
+                <div class="stat">
+                  <span class="stat-name">{stat.name}</span>
+                  <div class="stat-bar-container">
+                    <div class="stat-bar" style={`width: ${Math.min(stat.value, 100)}%`}>
+                      <span class="stat-value">{stat.value}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          <div class="info-section">
+            <h2>Movimientos</h2>
+            <div class="pokemon-moves">
+              {moves.map(move => (
+                <span class="move">{move}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    color: whitesmoke;
+  }
+  
+  .back-button {
+    display: inline-block;
+    margin-bottom: 2rem;
+    color: black;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 1.2rem;
+    transition: transform 0.2s ease;
+  }
+  
+  .back-button:hover {
+    transform: translateX(-5px);
+  }
+  
+  .pokemon-detail {
+    background: linear-gradient(145deg, #4ecdc4 0%, #56b6c2 100%);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+    animation: fadeIn 0.5s ease;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .pokemon-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+    padding-bottom: 1rem;
+  }
+  
+  .pokemon-header h1 {
+    color: white;
+    font-size: 3rem;
+    margin: 0;
+    text-transform: capitalize;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  }
+  
+  .pokemon-id {
+    font-size: 2rem;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  
+  .pokemon-content {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 2rem;
+  }
+  
+  @media (max-width: 768px) {
+    .pokemon-content {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  .pokemon-image-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .pokemon-image {
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.4));
+    margin-bottom: 1.5rem;
+    transition: transform 0.3s ease;
+  }
+  
+  .pokemon-image:hover {
+    transform: scale(1.05);
+  }
+  
+  .pokemon-types {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .type {
+    padding: 0.5rem 1.5rem;
+    border-radius: 30px;
+    font-weight: bold;
+    text-transform: capitalize;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+  }
+  
+  .normal { background-color: #A8A878; }
+  .fire { background-color: #F08030; }
+  .water { background-color: #6890F0; }
+  .electric { background-color: #F8D030; }
+  .grass { background-color: #78C850; }
+  .ice { background-color: #98D8D8; }
+  .fighting { background-color: #C03028; }
+  .poison { background-color: #A040A0; }
+  .ground { background-color: #E0C068; }
+  .flying { background-color: #A890F0; }
+  .psychic { background-color: #F85888; }
+  .bug { background-color: #A8B820; }
+  .rock { background-color: #B8A038; }
+  .ghost { background-color: #705898; }
+  .dragon { background-color: #7038F8; }
+  .dark { background-color: #705848; }
+  .steel { background-color: #B8B8D0; }
+  .fairy { background-color: #EE99AC; }
+  
+  .pokemon-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  
+  .info-section {
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 15px;
+    padding: 1.5rem;
+  }
+  
+  .info-section h2 {
+    color: white;
+    margin-top: 0;
+    margin-bottom: 1rem;
+    font-size: 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    padding-bottom: 0.5rem;
+  }
+  
+  .pokemon-characteristics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  
+  .characteristic {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .label {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  
+  .value {
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+  
+  .pokemon-abilities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  
+  .ability {
+    background-color: rgba(255, 255, 255, 0.2);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    text-transform: capitalize;
+  }
+  
+  .pokemon-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+  
+  .stat {
+    display: flex;
+    align-items: center;
+  }
+  
+  .stat-name {
+    width: 120px;
+    text-transform: capitalize;
+  }
+  
+  .stat-bar-container {
+    flex: 1;
+    height: 20px;
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  
+  .stat-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #ffcb05 0%, #ff9000 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 0.5rem;
+    transition: width 1s ease;
+  }
+  
+  .stat-value {
+    font-weight: bold;
+    font-size: 0.8rem;
+    color: #1d2464;
+  }
+  
+  .pokemon-moves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  
+  .move {
+    background-color: rgba(255, 255, 255, 0.2);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    text-transform: capitalize;
+  }
+</style>

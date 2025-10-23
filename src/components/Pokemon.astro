@@ -1,0 +1,151 @@
+---
+import type { PokemonItem } from '../types/type'
+
+const URL_POKEAPI = "https://pokeapi.co/api/v2/pokemon?limit=20";
+
+async function getPokemon() {
+  try{
+	const response = await fetch(URL_POKEAPI);
+	if(!response.ok) throw new Error("No se pudo conectar a la API")
+	const data = await response.json();
+	return data.results;
+  }catch(error){
+	console.log(error);
+  }
+}
+
+const pokemones  = await getPokemon();
+
+const detailedPokemons = await Promise.all(
+  pokemones.map(async (poke: PokemonItem) => {
+    const res = await fetch(poke.url);
+    const data = await res.json();
+    return {
+      name: data.name,
+      id: data.id,
+      image: data.sprites.front_default
+    };
+  })
+);
+---
+
+<main>
+  <header>
+    <h1>Pokedex</h1>
+    <div>
+      {
+        detailedPokemons.map((pokemon, index) => (
+          <a href={`/pokemon/${pokemon.id}`} class="pokemon-link" style={`animation-delay: ${index * 0.1}s`}>
+            <article class="pokemon-card" transition:name={`pokemon-card-${pokemon.id}`}>
+              <span class="pokemon-id" transition:name={`pokemon-id-${pokemon.id}`}>ID: {pokemon.id}</span>
+              <img 
+                src={pokemon.image} 
+                alt={pokemon.name} 
+                transition:name={`pokemon-image-${pokemon.id}`}
+              />
+              <h2 transition:name={`pokemon-name-${pokemon.id}`}>{pokemon.name}</h2>
+            </article>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</main>
+
+
+<style>
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  h1 {
+    font-size: 3rem;
+    color: #333;
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 0;
+  }
+  
+  div {
+    color: #333;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2rem;
+    padding: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  
+  .pokemon-card {
+    background: linear-gradient(145deg, #4ecdc4 0%, #56b6c2 100%);
+    border-radius: 15px;
+    padding: 1.5rem;
+    width: 180px;
+    text-align: center;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15), 0 3px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .pokemon-card:hover {
+    transform: scale(1.05);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2), 0 5px 15px rgba(0, 0, 0, 0.1);
+  }
+  
+  .pokemon-card img {
+    width: 120px;
+    height: 120px;
+    filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.2));
+    transition: transform 0.3s ease;
+    margin-bottom: 0.5rem;
+  }
+  
+  .pokemon-card:hover img {
+    transform: scale(1.1);
+  }
+  
+  .pokemon-card h2 {
+    color: whitesmoke;
+    font-size: 1.5rem;
+    margin: 0.5rem 0;
+    text-transform: capitalize;
+    font-weight: bold;
+  }
+  
+  .pokemon-id {
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 20px;
+    padding: 0.3rem 0.8rem;
+    display: inline-block;
+    font-weight: bold;
+    color: #ffffff;
+    margin-top: 0.5rem;
+  }
+  
+  .pokemon-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    animation: fadeInUp 0.6s ease-out forwards;
+    opacity: 0;
+  }
+  
+  .pokemon-link:hover {
+    transform: scale(1.03);
+  }
+</style>
